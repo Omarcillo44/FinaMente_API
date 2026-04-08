@@ -11,7 +11,7 @@ public class OpenAiService {
     public OpenAiService(ChatClient.Builder chatClientBuilder) {
         // Aquí puedes inyectar el prompt de sistema equivalente a lo que hacía tu asistente
         this.chatClient = chatClientBuilder
-                .defaultSystem("Eres un asistente para un juego de educación financiera...")
+                .defaultSystem("Sólo responde con un saludo formal")
                 .build();
     }
 
