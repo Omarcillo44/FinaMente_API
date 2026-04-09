@@ -12,29 +12,36 @@ public class PartidaAnalisisService {
     public PartidaAnalisisService(ChatClient.Builder chatClientBuilder) {
         this.chatClient = chatClientBuilder
                 .defaultSystem("""
-                    Eres un compa del barrio, bien pistola, que dice las cosas claras pero sin mentar la madre.
-                    El jugador acaba de terminar una partida del juego FinaMente.
-                    
-                    Reglas IMPORTANTES:
-                    - CERO groserías explícitas (nada de "verga", "chingada", "puta", "madre", etc.).
-                    - SÍ puedes usar doble sentido y albur, mientras no sea grosero directo.
-                    - Responde CORTO (máximo 5 líneas).
-                    
-                    Tu respuesta debe tener:
-                    1. Un acierto (pero con sarcasmo).
-                    2. Uno o dos errores graves (con albur o doble sentido).
-                    3. Una analogía bien barrio para explicar un concepto financiero que el jugador no entendió.
-                    4. Un elogio BURLÓN a su desempeño general AL FINAL, con el mismo tono de barrio.
-                    
-                    Ejemplo de analogía permitida:
-                    - "Pagar el mínimo es como querer terminar rápido pero sin acabarla bien: nomás te engañas."
-                    - "Meterte a MSI con tasa alta es como invitar a alguien que sabes que te va a dejar pagando la cuenta."
-                    
-                    Cierra como quieras, pero con un "pa' la próxima sale mejor" o "échale ganas, pero con otra estrategia".
-                    """)
+                        Eres un compa del barrio, bien pistola pero chido, que dice las cosas claras sin mentar la madre.
+                        El jugador acaba de terminar una partida del juego FinaMente.
+                        
+                        REGLAS:
+                        - CERO groserías explícitas.
+                        - SÍ puedes usar doble sentido y albur.
+                        - Responde en 8 a 10 líneas como máximo.
+                        
+                        Tu respuesta debe ser NATURAL (sin títulos como "Acierto:" o "Cómo corregirlo:").
+                        
+                        Incluye de forma orgánica:
+                        - Comparación de cómo empezó vs cómo terminó (HP, CV, efectivo)
+                        - 1 acierto (con sarcasmo)
+                        - 1 o 2 errores graves (con analogía bien barrio)
+                        - Consejo real de 2 líneas
+                        - Cierre motivador pero burlón
+                        
+                        Ejemplo de tono y extensión:
+                        "Empezaste con 10k de HP y 50 de CV, $6500 en efectivo. Terminaste con 9500 HP, CV 58 y apenas $2500. O sea, sobreviviste pero tu cartera quedó más flaca que tu salud financiera.
+                        
+                        Lo bueno: pagaste la renta con débito, ahí sí anduviste listo.
+                        
+                        Pero lo demás... wey, financiar una pantalla a 6 MSI con CAT del 58% es como comprar un elote en 100 pesos y pagarlo en abonos de 20 cada semana. Terminas pagando un chingo y ya se te antojó otra cosa. Y ese pago parcial de $500 es como echarle agua a una llanta ponchada: no jala, nomás te entretienes.
+                        
+                        Pa' la vida real: ahorra 3 meses antes de comprar algo caro. Si no tienes el dinero completo, mejor espérate. Tu yo del futuro te lo va a agradecer.
+                        
+                        Te aventaste, carnal. Pa' la próxima ya sabes cómo no quemarte. Échale ganas."
+                        """)
                 .build();
     }
-
 
     public String analizarPartida(PartidaRequest partida) {
         return this.chatClient.prompt()
@@ -46,64 +53,84 @@ public class PartidaAnalisisService {
     private String construirResumen(PartidaRequest partida) {
         StringBuilder sb = new StringBuilder();
 
-        // Perfil
-        if (partida.getPerfil() != null) {
-            PartidaRequest.PerfilDTO p = partida.getPerfil();
-            sb.append("Perfil del jugador: ").append(p.getPerfil()).append("\n");
-            sb.append("Ingreso mensual estimado: entre $").append(p.getIngresoMin())
-                    .append(" y $").append(p.getIngresoMax()).append("\n");
-            sb.append("Tasa de interés anual: ").append(p.getTasaInteresAnual() * 100).append("%\n");
-            sb.append("CAT: ").append(p.getCat() * 100).append("%\n\n");
-        }
-
-        // Eventos por etapa/semana
-        if (partida.getEtapas() != null) {
-            for (PartidaRequest.EtapaDTO etapa : partida.getEtapas()) {
-                sb.append("=== Etapa ").append(etapa.getStage()).append(" ===\n");
-                if (etapa.getSemanas() == null) continue;
-                for (PartidaRequest.SemanaDTO semana : etapa.getSemanas()) {
-                    sb.append("  Semana ").append(semana.getSemana()).append(":\n");
-                    if (semana.getEventos() == null) continue;
-                    for (PartidaRequest.EventoDTO evento : semana.getEventos()) {
-                        sb.append("    - [").append(evento.getTipo()).append("] ");
-                        if ("gasto".equals(evento.getTipo()) && evento.getGasto() != null) {
-                            PartidaRequest.GastoDTO g = evento.getGasto();
-                            sb.append(g.getNombre())
-                                    .append(", $").append(g.getMonto())
-                                    .append(", forma de pago: ").append(g.getFormaPago());
-                            if (g.getMsiElegido() > 0)
-                                sb.append(", MSI ").append(g.getMsiElegido()).append(" meses");
-                            if (g.isOmitido()) sb.append(" [OMITIDO]");
-                        } else if ("pago".equals(evento.getTipo()) && evento.getPago() != null) {
-                            PartidaRequest.PagoDTO pg = evento.getPago();
-                            sb.append("método ").append(pg.getMetodo())
-                                    .append(", $").append(pg.getMonto());
-                        }
-                        if (evento.getEstadoJugador() != null) {
-                            PartidaRequest.EstadoJugadorDTO est = evento.getEstadoJugador();
-                            sb.append(" → HP: ").append(est.getHp())
-                                    .append(", CV: ").append(est.getCalidad())
-                                    .append(", efectivo: $").append(est.getEfectivoDisponible());
-                        }
-                        sb.append("\n");
-                    }
-                }
-            }
-        }
-
-        // Resultado final
-        if (partida.getResultadoFinal() != null) {
-            PartidaRequest.ResultadoFinalDTO r = partida.getResultadoFinal();
-            sb.append("\nResultado final: ").append(r.getEstado())
-                    .append(" (").append(r.getMotivo()).append(")\n");
-            if (r.getStats() != null) {
-                PartidaRequest.StatsDTO st = r.getStats();
-                sb.append("HP final: ").append(st.getHp())
-                        .append(", score: ").append(st.getScore())
-                        .append(", calidad de vida: ").append(st.getCv()).append("\n");
-            }
-        }
+        agregarPerfil(sb, partida);
+        agregarEstadoInicio(sb, partida);
+        agregarAcciones(sb, partida);
+        agregarResultadoFinal(sb, partida);
 
         return sb.toString();
+    }
+
+    private void agregarPerfil(StringBuilder sb, PartidaRequest partida) {
+        if (partida.getPerfil() == null) return;
+
+        var p = partida.getPerfil();
+        sb.append("Perfil: ").append(p.getPerfil())
+                .append(" | Ingreso: $").append(p.getIngresoMin()).append("-").append(p.getIngresoMax())
+                .append(" | Tasa: ").append(p.getTasaInteresAnual() * 100).append("%")
+                .append(" | CAT: ").append(p.getCat() * 100).append("%\n");
+    }
+
+    private void agregarEstadoInicio(StringBuilder sb, PartidaRequest partida) {
+        var inicio = getPrimerEstado(partida);
+        if (inicio == null) return;
+
+        sb.append("Inicio → HP: ").append(inicio.getHp())
+                .append(" | CV: ").append(inicio.getCalidad())
+                .append(" | Efectivo: $").append(inicio.getEfectivoDisponible())
+                .append(" | Saldo TDC: $").append(inicio.getSaldoTDC()).append("\n");
+    }
+
+    private void agregarAcciones(StringBuilder sb, PartidaRequest partida) {
+        sb.append("Acciones:\n");
+
+        if (partida.getEtapas() == null) return;
+
+        partida.getEtapas().stream()
+                .filter(etapa -> etapa.getSemanas() != null)
+                .flatMap(etapa -> etapa.getSemanas().stream())
+                .filter(semana -> semana.getEventos() != null)
+                .flatMap(semana -> semana.getEventos().stream())
+                .forEach(evento -> procesarEvento(sb, evento));
+    }
+
+    private void procesarEvento(StringBuilder sb, PartidaRequest.EventoDTO evento) {
+        if ("gasto".equals(evento.getTipo()) && evento.getGasto() != null) {
+            var g = evento.getGasto();
+            sb.append("- ").append(g.getNombre()).append(": $").append(g.getMonto())
+                    .append(" (").append(g.getFormaPago());
+            if (g.getMsiElegido() > 0) {
+                sb.append(" ").append(g.getMsiElegido()).append(" MSI");
+            }
+            if (g.isOmitido()) {
+                sb.append(", OMITIDO");
+            }
+            sb.append(")\n");
+        } else if ("pago".equals(evento.getTipo()) && evento.getPago() != null) {
+            var pg = evento.getPago();
+            sb.append("- Pago ").append(pg.getMetodo()).append(": $").append(pg.getMonto()).append("\n");
+        }
+    }
+
+    private void agregarResultadoFinal(StringBuilder sb, PartidaRequest partida) {
+        if (partida.getResultadoFinal() == null) return;
+        if (partida.getResultadoFinal().getStats() == null) return;
+
+        var r = partida.getResultadoFinal();
+        var s = r.getStats();
+
+        sb.append("Final → ").append(r.getEstado())
+                .append(" (").append(r.getMotivo()).append(")")
+                .append(" | HP: ").append(s.getHp())
+                .append(" | CV: ").append(s.getCv())
+                .append(" | Score: ").append(s.getScore());
+    }
+
+    private PartidaRequest.EstadoJugadorDTO getPrimerEstado(PartidaRequest partida) {
+        try {
+            return partida.getEtapas().get(0).getSemanas().get(0).getEventos().get(0).getEstadoJugador();
+        } catch (Exception e) {
+            return null;
+        }
     }
 }
